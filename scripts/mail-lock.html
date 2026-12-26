@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>nina.instynct</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#121212">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+ html,body{margin:0;min-height:100%;background:#121212;color:#ece8e2;font:17px/1.5 "Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+ body{min-height:100vh;min-height:100dvh;display:grid;place-items:center}
+ form{width:min(360px,calc(100vw - 40px));box-sizing:border-box;padding:32px 24px;background:#1b1b1b;border:1px solid #2b2b2b;border-radius:20px;text-align:center}
+ img{width:84px;height:84px;border-radius:50%;display:block;margin:0 auto 14px}
+ h1{font-size:22px;font-weight:800;margin:0 0 18px}
+ input[type=password]{width:100%;box-sizing:border-box;font:inherit;color:#ece8e2;background:#121212;border:1px solid #2b2b2b;border-radius:12px;padding:13px 14px;text-align:center}
+ input:focus{outline:none;border-color:#9b968f}
+ button{width:100%;margin-top:12px;min-height:50px;font:inherit;font-weight:700;border:0;border-radius:14px;background:#ece8e2;color:#121212;cursor:pointer}
+ button:disabled{opacity:.6}
+ #m{min-height:24px;margin:12px 0 0;color:#e2a9a0;font-size:15px}
+ .u{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<form id="f">
+ <img src="/mail/avatar.jpg" alt="">
+ <h1>nina.instynct</h1>
+ <input class="u" type="text" name="username" value="mail" autocomplete="username" tabindex="-1" aria-hidden="true" readonly>
+ <input id="p" type="password" name="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Passwort" aria-label="Passwort" required>
+ <button id="b">Öffnen</button>
+ <p id="m" role="status"></p>
+</form>
+<script>
+(function(){
+ var D=__DATA__,K='mailkey:'+D.salt,$=function(i){return document.getElementById(i)},S=crypto.subtle;
+ function u8(b){return Uint8Array.from(atob(b),function(c){return c.charCodeAt(0)})}
+ function b64(a){return btoa(String.fromCharCode.apply(null,new Uint8Array(a)))}
+ // Entschlüsselt nur mit dem richtigen Passwort; ein falsches lässt AES-GCM scheitern
+ function open(raw){return S.importKey('raw',raw,'AES-GCM',false,['decrypt']).then(function(k){return S.decrypt({name:'AES-GCM',iv:u8(D.iv)},k,u8(D.data))}).then(function(t){
+  try{sessionStorage.setItem(K,b64(raw))}catch(e){}
+  var h=new TextDecoder().decode(t);document.open();document.write(h);document.close()})}
+ var old=null;try{old=sessionStorage.getItem(K)}catch(e){}
+ if(old)open(u8(old)).catch(function(){});
+ $('f').addEventListener('submit',function(e){e.preventDefault();$('b').disabled=true;$('m').textContent='';
+  S.importKey('raw',new TextEncoder().encode($('p').value.trim()),'PBKDF2',false,['deriveBits'])
+  .then(function(k){return S.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:u8(D.salt),iterations:D.iter},k,256)}).then(open)
+  .catch(function(){$('b').disabled=false;$('m').textContent='Das Passwort stimmt nicht.';$('p').select()})});
+})();
+</script>
+</body>
+</html>
